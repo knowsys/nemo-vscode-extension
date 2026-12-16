@@ -9,7 +9,7 @@ rec {
     };
 
     nemo = {
-      url = "github:knowsys/nemo";
+      url = "github:knowsys/nemo/lazer";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -48,20 +48,16 @@ rec {
             homepage = npmMeta.repository.url;
           };
 
-          nemoWASMWeb =
-            config:
-            pkgs.runCommandLocal "nemoWASMWeb" { } ''
-              mkdir $out
-              cp -R ${config.deps.nemo-wasm-web}/lib/node_modules/nemo-wasm/ $out/nemoWASMWeb
-            '';
-
+          # the extension's sources, with the module `npm run wasm` would build and Nemo's licenses;
+          # `vsce` runs the prepublish script, which builds that module, so it is dropped
           nemo-vscode-extension-source =
             config:
-            pkgs.runCommandLocal "nemo-vscode-extension-source" { } ''
-              mkdir $out
-              cp ${./.vscodeignore} $out # clearSource will drop this, but vsce requires it
-              cp -R ${pkgs.lib.cleanSource ./.}/* $out
-              cp -R ${nemoWASMWeb config}/nemoWASMWeb $out
+            pkgs.runCommandLocal "nemo-vscode-extension-source" { nativeBuildInputs = [ pkgs.jq ]; } ''
+              cp -R ${lib.cleanSource ./.} $out
+              chmod -R u+w $out
+              cp -R ${config.deps.nemo-wasm-web}/lib/node_modules/nemo-wasm $out/wasm
+              cat ${nemo}/LICENSE-APACHE ${nemo}/LICENSE-MIT > $out/LICENSE
+              jq 'del(.scripts["vscode:prepublish"])' ${./package.json} > $out/package.json
             '';
 
           nemo-vscode-extension-vsix = dream2nix.lib.evalModules {
@@ -95,10 +91,13 @@ rec {
                   mkDerivation = {
                     src = nemo-vscode-extension-source config;
 
+                    nativeBuildInputs = [ config.deps.vsce ];
+
                     installPhase = ''
                       runHook preInstall
 
-                      cp nemo-${version}.vsix $out
+                      mkdir -p $out
+                      cp nemo-${version}.vsix $out/
 
                       runHook postInstall
                     '';
@@ -107,22 +106,13 @@ rec {
                   deps =
                     { nixpkgs, ... }:
                     {
-                      inherit (nixpkgs) stdenv pkg-config libsecret;
+                      inherit (nixpkgs) vsce;
                       nemo-wasm-web = lib.mkDefault nemo.packages.${system}.nemo-wasm-web;
                     };
 
-                  nodejs-package-lock-v3 = {
-                    packageLockFile = "${config.mkDerivation.src}/package-lock.json";
-                  };
+                  nodejs-package-lock-v3.packageLockFile = ./package-lock.json;
 
-                  nodejs-granular-v3 = {
-                    buildScript = "npm run package";
-
-                    overrides.keytar.mkDerivation.buildInputs = [
-                      config.deps.pkg-config
-                      config.deps.libsecret
-                    ];
-                  };
+                  nodejs-granular-v3.buildScript = "npm run compile && vsce package";
                 }
               )
             ];
@@ -155,10 +145,11 @@ rec {
                   unzip $src
                 '';
 
+                # by default, the extension starts the language server of the nemo flake
                 preInstall = ''
-                  jq '.contributes.configuration.properties."nemo.languageServerExecutablePath".default = $s' \
+                  jq '.contributes.configuration.properties."nemo.server.path".default = $s' \
                     --arg s "${pkgs.nemo-language-server}/bin/nemo-language-server" \
-                  package.json | sponge package.json
+                    package.json | sponge package.json
                 '';
               };
 
@@ -203,21 +194,11 @@ rec {
                     buildPhase = "mkdir $out";
                   };
 
-                  deps =
-                    { nixpkgs, ... }:
-                    {
-                      inherit (nixpkgs) stdenv pkg-config libsecret;
-                      nemo-wasm-web = lib.mkDefault nemo.packages.${system}.nemo-wasm-web;
-                    };
-
-                  nodejs-package-lock-v3 = {
-                    packageLockFile = "${config.mkDerivation.src}/package-lock.json";
+                  deps = {
+                    nemo-wasm-web = lib.mkDefault nemo.packages.${system}.nemo-wasm-web;
                   };
 
-                  nodejs-devshell-v3.nodeModules.nodejs-granular-v3.overrides.keytar.mkDerivation.buildInputs = [
-                    config.deps.pkg-config
-                    config.deps.libsecret
-                  ];
+                  nodejs-package-lock-v3.packageLockFile = ./package-lock.json;
                 }
               )
             ];

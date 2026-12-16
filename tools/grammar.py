@@ -1,10 +1,12 @@
 """Writes syntaxes/nemo.tmLanguage.json from the language's own definitions.
 
-The builtin names are read out of `BUILTIN_NAMES` in the engine, so the
-grammar cannot drift from the catalogue it highlights; `nemo/tests/integration/grammar.rs`
-fails if this file is not re-run after the catalogue changes.
+The builtin names are read out of `BUILTIN_NAMES` in a checkout of Nemo:
+the directory that `NEMO` names, or else `nemo` beside this repository.
+Re-run it after the engine's builtins change; `git diff` then shows what
+the grammar gained or lost.
 
 Usage: python tools/grammar.py
+       NEMO=path/to/nemo python tools/grammar.py
 """
 
 import io
@@ -13,10 +15,11 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-NAMES = os.path.join(ROOT, "nemo-physical", "src", "value", "name.rs")
-AGGREGATION = os.path.join(ROOT, "nemo", "src", "model", "term", "aggregate.rs")
-TARGET = os.path.join(os.path.dirname(HERE), "syntaxes", "nemo.tmLanguage.json")
+EXTENSION = os.path.dirname(HERE)
+NEMO = os.environ.get("NEMO") or os.path.join(os.path.dirname(EXTENSION), "nemo")
+NAMES = os.path.join(NEMO, "nemo-physical", "src", "value", "name.rs")
+AGGREGATION = os.path.join(NEMO, "nemo", "src", "model", "term", "aggregate.rs")
+TARGET = os.path.join(EXTENSION, "syntaxes", "nemo.tmLanguage.json")
 
 # What a name is made of, exactly as `NameKind` in nemo-physical has it:
 # letters are those of Turtle's and SPARQL's names (`PN_CHARS_BASE`), and

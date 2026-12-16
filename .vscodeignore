@@ -11,3 +11,6 @@ node_modules/**/*.md
 node_modules/**/*.map
 tsconfig.browser.json
 wasm/**
+.envrc
+flake.nix
+flake.lock
