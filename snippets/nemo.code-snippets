@@ -14,7 +14,7 @@
   },
   "Rule with a negated body atom": {
     "prefix": "rulenot",
-    "body": ["${1:head}(?x) :- ${2:body}(?x), ~${3:excluded}(?x) ."],
+    "body": ["${1:head}(?x) :- ${2:body}(?x), not ${3:excluded}(?x) ."],
     "description": "A rule excluding what another predicate holds"
   },
   "Rule with a filter": {
