@@ -57,9 +57,9 @@ NOT_NAME = f"(?!{CONTINUES}|-{CONTINUES_JOINED})"
 # uncoloured.
 AFTER_NAME = f"(?<!{CONTINUES})"
 # What a term starts with after the word `not`: a name, a variable, a
-# literal, an IRI (a `<` without `=` or a space after it), or the `:` of
-# the empty prefix.
-STARTS_NEGATED = rf"[{LETTER}_0-9?$\"]|!(?!=)|<(?![=\s])|:(?=[{LETTER}_0-9])"
+# literal, an IRI (a `<` without `=` or a space after it), the `:` of the
+# empty prefix, or the `(` of a term in parentheses.
+STARTS_NEGATED = rf"[{LETTER}_0-9?$\"(]|!(?!=)|<(?![=\s])|:(?=[{LETTER}_0-9])"
 # What follows an atom's predicate: its arguments.
 CALLED = r"(?=\s*\()"
 # What follows the label of a tuple or a map: the tuple's arguments, or
@@ -555,12 +555,12 @@ def grammar():
                 "match": rf"{AFTER_NAME}(?:true|false){NOT_NAME}(?!\s*\()",
                 "name": "constant.language.boolean.nemo",
             },
-            # `not p(?x)` and `NOT p(?x)` negate an atom, as `~` does: the
-            # word negates where a term follows it after a space, so that
-            # `NOT(…)` stays a call, `not = ?x` a constant and `not:p` a
-            # prefix. Themes colour a plain `keyword.operator` as text,
-            # which suits `~` but leaves the word looking like a name;
-            # `keyword.operator.wordlike` they colour as a keyword.
+            # `not p(?x)` and `not ?x = ?y` negate an atom or a condition,
+            # as `~` does: the word negates where a term follows it after a
+            # space, so that `NOT(…)` stays a call, `not = ?x` a constant
+            # and `not:p` a prefix. Themes colour a plain `keyword.operator`
+            # as text, which suits `~` but leaves the word looking like a
+            # name; `keyword.operator.wordlike` they colour as a keyword.
             "negation-word": {
                 "match": rf"{AFTER_NAME}(?:not|NOT){NOT_NAME}(?=\s+(?:{STARTS_NEGATED}))",
                 "name": "keyword.operator.wordlike.negation.nemo",
