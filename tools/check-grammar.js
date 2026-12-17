@@ -121,6 +121,7 @@ const CASES = [
     expect: [
       { text: "not", scope: "keyword.operator.wordlike.negation" },
       { text: "NOT", scope: "keyword.operator.wordlike.negation" },
+      { text: "~", scope: "keyword.operator.negation" },
     ],
   },
   {
