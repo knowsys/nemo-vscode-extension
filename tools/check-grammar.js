@@ -119,8 +119,8 @@ const CASES = [
     name: "not and NOT before an atom negate it",
     source: "p(?x) :- q(?x), not r(?x), NOT :s(?x), ~t(?x) .",
     expect: [
-      { text: "not", scope: "keyword.operator.negation" },
-      { text: "NOT", scope: "keyword.operator.negation" },
+      { text: "not", scope: "keyword.operator.wordlike.negation" },
+      { text: "NOT", scope: "keyword.operator.wordlike.negation" },
     ],
   },
   {
