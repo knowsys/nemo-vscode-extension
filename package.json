@@ -1,94 +1,109 @@
 {
-    "name": "nemo",
-    "displayName": "nemo",
-    "description": "",
-    "version": "0.0.17",
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/knowsys/nemo-vscode-extension.git"
-    },
-    "private": "true",
-    "engines": {
-        "vscode": "^1.85.0"
-    },
-    "categories": [
-        "Programming Languages"
+  "name": "nemo",
+  "displayName": "Nemo",
+  "description": "Nemo rule language: highlighting, diagnostics, and navigation",
+  "publisher": "knowsys",
+  "version": "0.2.0",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/knowsys/nemo-vscode-extension"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "main": "./out/extension.js",
+  "browser": "./out/browser/client.js",
+  "activationEvents": [
+    "onLanguage:nemo"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "nemo",
+        "aliases": [
+          "Nemo",
+          "nemo"
+        ],
+        "extensions": [
+          ".rls"
+        ],
+        "configuration": "./language-configuration.json"
+      }
     ],
-    "browser": "./dist/browserClientMain.js",
-    "main": "./dist/nodeClientMain.js",
-    "contributes": {
-        "commands": [
-            {
-                "command": "nemo.restartLanguageServer",
-                "title": "Nemo: Start or restart the Nemo language server"
-            },
-            {
-                "command": "nemo.stopLanguageServer",
-                "title": "Nemo: Stop the Nemo language server"
-            }
-        ],
-        "configuration": {
-            "title": "Nemo",
-            "properties": {
-                "nemo.languageServerExecutablePath": {
-                    "type": "string",
-                    "description": "Specifies the command to start the Nemo Language Server executable. See extension README.md for further information."
-                }
-            }
+    "grammars": [
+      {
+        "language": "nemo",
+        "scopeName": "source.nemo",
+        "path": "./syntaxes/nemo.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "nemo",
+        "path": "./snippets/nemo.code-snippets"
+      }
+    ],
+    "commands": [
+      {
+        "command": "nemo.restartServer",
+        "title": "Nemo: Restart Language Server"
+      },
+      {
+        "command": "nemo.showOutput",
+        "title": "Nemo: Show Language Server Output"
+      }
+    ],
+    "configuration": {
+      "title": "Nemo",
+      "properties": {
+        "nemo.server.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to the `nemo-language-server` executable. Left empty, the extension looks for a build under the workspace's `target/release` and `target/debug`, then on the `PATH`."
         },
-        "languages": [
-            {
-                "id": "nemo",
-                "aliases": [
-                    "Nemo Rule Language",
-                    "nemo"
-                ],
-                "extensions": [
-                    ".rls"
-                ],
-                "configuration": "./language-configuration.json"
-            }
-        ],
-        "grammars": [
-            {
-                "language": "nemo",
-                "scopeName": "source.nemo",
-                "path": "./syntaxes/nemo.tmLanguage.json"
-            }
-        ]
-    },
-    "scripts": {
-        "vscode:prepublish": "npm run webpack",
-        "webpack": "webpack",
-        "weppackWatch": "webpack --watch",
-        "webpackProduction": "webpack --mode production --devtool hidden-source-map",
-        "tscTests": "tsc -p . --outDir out",
-        "tsxTestsWatch": "tsc -p . -w --outDir out",
-        "pretest": "npm run tscTests && npm run webpack && npm run lint",
-        "lint": "eslint src --ext ts",
-        "test": "vscode-test",
-        "package": "vsce package --skip-license"
-    },
-    "devDependencies": {
-        "@types/mocha": "^10.0.6",
-        "@types/node": "^22.14.0",
-        "@types/vscode": "^1.85.0",
-        "@typescript-eslint/eslint-plugin": "^7.13.0",
-        "@typescript-eslint/parser": "^7.13.0",
-        "@vscode/test-cli": "^0.0.11",
-        "@vscode/test-electron": "^2.4.0",
-        "@vscode/vsce": "^3.4.2",
-        "eslint": "^8.57.0",
-        "ts-loader": "^9.5.1",
-        "typescript": "^5.4.5",
-        "webpack": "^5.92.0",
-        "webpack-cli": "^5.1.4"
-    },
-    "dependencies": {
-        "@vscode/wasm-wasi": "^0.13.0-pre.1",
-        "@vscode/wasm-wasi-lsp": "^0.1.0-pre.1",
-        "path-browserify": "^1.0.1",
-        "vscode-languageclient": "^10.0.0-next.3",
-        "vscode-languageserver": "^9.0.1"
+        "nemo.server.arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra arguments passed to the language server."
+        },
+        "nemo.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Log the traffic between VS Code and the language server."
+        }
+      }
     }
+  },
+  "scripts": {
+    "compile": "tsc -p ./ && tsc -p ./tsconfig.browser.json && node tools/bundle.js",
+    "watch": "tsc -watch -p ./",
+    "wasm": "wasm-pack build --release --target web --out-dir \"$PWD/wasm\" \"${NEMO:-../nemo}/nemo-wasm\"",
+    "check-browser": "node tools/check-browser-server.js",
+    "vscode:prepublish": "npm run wasm && npm run compile"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "esbuild": "^0.25.10",
+    "typescript": "^5.4.0",
+    "vscode-languageserver": "^9.0.1",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.3.2"
+  }
 }
